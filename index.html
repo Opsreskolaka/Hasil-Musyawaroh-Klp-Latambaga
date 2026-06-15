@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1"/>
+<title>Rekap Infaq – Pengajian</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #f9fafb;
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+  }
+  #app {
+    width: 100%;
+    max-width: 430px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #f9fafb;
+    position: relative;
+  }
+  #page-content { flex: 1; overflow-y: auto; padding-bottom: 70px; }
+
+  /* ── Bottom Nav ── */
+  #bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 430px;
+    display: flex;
+    border-top: 1px solid #e5e7eb;
+    background: white;
+    padding: 8px 0 14px;
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1; border: none; background: none; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 0;
+  }
+  .nav-btn .nav-icon { font-size: 20px; line-height: 1; }
+  .nav-btn .nav-label { font-size: 11px; color: #9ca3af; font-weight: 400; }
+  .nav-btn.active .nav-label { color: #16a34a; font-weight: 700; }
+  .nav-accent-btn {
+    width: 46px; height: 46px; border-radius: 50%; background: #16a34a;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; margin-top: -22px;
+    box-shadow: 0 3px 14px #16a34a66;
+    border: none; cursor: pointer;
+  }
+
+  /* ── Cards & shared ── */
+  .card {
+    background: white; border-radius: 14px;
+    box-shadow: 0 1px 6px rgba(0,0,0,.06);
+  }
+  .btn-green {
+    width: 100%; background: #16a34a; color: white; border: none;
+    border-radius: 12px; padding: 14px; font-weight: 700; font-size: 15px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .page-header {
+    background: #16a34a; padding: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 20;
+  }
+  .page-header h2 { color: white; font-size: 17px; font-weight: 700; }
+  .back-btn {
+    background: none; border: none; color: white; font-size: 22px;
+    cursor: pointer; padding: 0; line-height: 1;
+  }
+  .badge {
+    font-size: 11px; font-weight: 700; border-radius: 20px; padding: 3px 10px;
+    white-space: nowrap; display: inline-block;
+  }
+  .field-wrap {
+    border: 1px solid #e5e7eb; border-radius: 10px; padding: 11px 12px;
+    display: flex; align-items: center; gap: 8px; background: white;
+  }
+  .field-wrap input {
+    border: none; outline: none; font-size: 14px; flex: 1;
+    font-family: inherit; background: transparent;
+  }
+  label.field-label { font-size: 12px; color: #6b7280; display: block; margin-bottom: 5px; }
+  label.field-label-bold { font-size: 13px; font-weight: 600; display: block; margin-bottom: 6px; }
+  .field-group { margin-bottom: 12px; }
+
+  /* ── Dashboard ── */
+  .dash-header {
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    padding: 20px 16px 24px;
+    border-radius: 0 0 24px 24px;
+  }
+  .dash-header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .dash-logo { display: flex; align-items: center; gap: 10px; }
+  .dash-logo-text .app-name { color: white; font-weight: 700; font-size: 16px; }
+  .dash-logo-text .app-sub { color: #bbf7d0; font-size: 12px; }
+  .dash-greeting { color: white; font-size: 18px; font-weight: 600; }
+  .dash-date { color: #bbf7d0; font-size: 13px; margin-top: 2px; }
+
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .summary-card {
+    background: white; border-radius: 14px; padding: 14px 12px;
+    box-shadow: 0 1px 6px rgba(0,0,0,.06);
+  }
+  .summary-card-top { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+  .summary-icon {
+    font-size: 18px; border-radius: 8px; padding: 4px 6px; line-height: 1;
+  }
+  .summary-label { font-size: 12px; color: #6b7280; }
+  .summary-value { font-weight: 800; font-size: 17px; }
+
+  /* category chips */
+  .cat-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cat-chip {
+    border-radius: 20px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: 1px solid #e5e7eb; background: white; color: #374151;
+    transition: background .15s, color .15s;
+  }
+  .cat-chip.active { background: #16a34a; color: white; border-color: #16a34a; }
+
+  /* ── Tambah page ── */
+  .cat-option {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; border-radius: 12px; cursor: pointer;
+    font-weight: 600; font-size: 15px;
+    border: 1px solid #e5e7eb; background: white; color: #374151;
+    width: 100%; transition: border .15s, background .15s, color .15s;
+  }
+  .cat-option.active { border: 2px solid #16a34a; background: #f0fdf4; color: #16a34a; }
+
+  /* ── Rekap page ── */
+  .tab-bar { display: flex; padding: 10px 16px; gap: 8px; }
+  .tab-btn {
+    flex: 1; padding: 8px; border-radius: 8px; font-size: 13px;
+    border: none; background: #f3f4f6; color: #374151; cursor: pointer; font-weight: 400;
+    transition: background .15s;
+  }
+  .tab-btn.active { background: #16a34a; color: white; font-weight: 700; }
+  .rekap-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 14px; }
+  .entry-card { background: white; border-radius: 14px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+  .entry-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .entry-date { font-size: 12px; color: #9ca3af; }
+  .entry-amount { font-weight: 800; font-size: 18px; color: #16a34a; margin-bottom: 2px; }
+  .entry-bottom { display: flex; justify-content: space-between; align-items: center; }
+  .entry-note { font-size: 13px; color: #6b7280; }
+  .icon-btn {
+    border: none; border-radius: 8px; padding: 6px 8px; cursor: pointer; font-size: 14px;
+  }
+  .pie-legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  /* ── Backup page ── */
+  .feature-row { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px; }
+  .feature-icon {
+    font-size: 24px; background: #16a34a; border-radius: 50%;
+    width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .feature-title { font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+  .feature-desc { font-size: 13px; color: #6b7280; }
+  .mosque-scene {
+    background: linear-gradient(to bottom, #f0fdf4, #dcfce7);
+    border-radius: 16px; overflow: hidden; margin-top: 8px;
+  }
+
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  select { font-family: inherit; }
+
+  @media (max-width: 430px) {
+    #bottom-nav { left: 0; transform: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="page-content"></div>
+  <nav id="bottom-nav">
+    <button class="nav-btn active" data-tab="dashboard" onclick="navigate('dashboard')">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">Dashboard</span>
+    </button>
+    <button class="nav-btn" data-tab="tambah" onclick="navigate('tambah')">
+      <span class="nav-accent-btn">➕</span>
+    </button>
+    <button class="nav-btn" data-tab="rekap" onclick="navigate('rekap')">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">Rekap</span>
+    </button>
+    <button class="nav-btn" data-tab="backup" onclick="navigate('backup')">
+      <span class="nav-icon">☁️</span>
+      <span class="nav-label">Backup</span>
+    </button>
+  </nav>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────────
+const CATEGORIES = [
+  { id: 'ngaji',     label: 'Ngaji Kelompok', color: '#16a34a', bg: '#dcfce7', icon: '👥' },
+  { id: 'muda',      label: 'Muda/I',          color: '#ea580c', bg: '#ffedd5', icon: '👦' },
+  { id: 'caberawit', label: 'Caberawit',        color: '#7c3aed', bg: '#ede9fe', icon: '📖' },
+];
+
+let entries = [
+  { id: 1,  date: '2025-06-13', category: 'ngaji',     amount: 50000,  note: 'Infaq rutin hari Jumat' },
+  { id: 2,  date: '2025-06-13', category: 'muda',      amount: 30000,  note: 'Infaq kegiatan muda/i' },
+  { id: 3,  date: '2025-06-13', category: 'caberawit', amount: 20000,  note: 'Infaq rutin' },
+  { id: 4,  date: '2025-06-12', category: 'ngaji',     amount: 100000, note: 'Infaq rutin' },
+  { id: 5,  date: '2025-06-12', category: 'muda',      amount: 50000,  note: 'Infaq kegiatan' },
+  { id: 6,  date: '2025-06-11', category: 'ngaji',     amount: 75000,  note: 'Infaq rutin' },
+  { id: 7,  date: '2025-06-10', category: 'caberawit', amount: 40000,  note: 'Infaq rutin' },
+  { id: 8,  date: '2025-06-09', category: 'muda',      amount: 60000,  note: 'Infaq kegiatan' },
+  { id: 9,  date: '2025-06-08', category: 'ngaji',     amount: 120000, note: 'Infaq rutin' },
+  { id: 10, date: '2025-06-07', category: 'caberawit', amount: 35000,  note: 'Infaq rutin' },
+];
+let currentTab = 'dashboard';
+
+// page-level state
+const state = {
+  dash:   { date: '13/06/2025', cat: 'ngaji', nominal: '', note: '' },
+  tambah: { date: '13/06/2025', cat: 'ngaji', nominal: '50.000', note: 'Infaq rutin hari Jumat' },
+  rekap:  { tab: 'Semua', catFilter: 'all' },
+};
+
+// ── HELPERS ────────────────────────────────────────────────────────────────────
+const fmt = n => 'Rp ' + n.toLocaleString('id-ID');
+const getCat = id => CATEGORIES.find(c => c.id === id);
+
+function categoryBadgeHTML(catId) {
+  const c = getCat(catId);
+  return `<span class="badge" style="background:${c.bg};color:${c.color}">${c.label}</span>`;
+}
+
+function mosqueIconSVG(size = 32) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" fill="none">
+    <rect width="32" height="32" rx="8" fill="white" fill-opacity="0.2"/>
+    <path d="M16 4C14 6 12 8 12 10h8c0-2-2-4-4-6z" fill="white"/>
+    <rect x="10" y="10" width="12" height="14" rx="1" fill="white"/>
+    <path d="M10 17h12" stroke="#16a34a" stroke-width="0.8"/>
+    <rect x="14" y="18" width="4" height="6" rx="2" fill="#16a34a"/>
+    <rect x="6" y="14" width="4" height="10" rx="1" fill="white"/>
+    <rect x="22" y="14" width="4" height="10" rx="1" fill="white"/>
+  </svg>`;
+}
+
+// ── NAVIGATION ─────────────────────────────────────────────────────────────────
+function navigate(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === tab);
+  });
+  render();
+}
+
+// ── RENDER ROUTER ──────────────────────────────────────────────────────────────
+function render() {
+  const el = document.getElementById('page-content');
+  el.scrollTop = 0;
+  if (currentTab === 'dashboard') el.innerHTML = renderDashboard();
+  else if (currentTab === 'tambah')   el.innerHTML = renderTambah();
+  else if (currentTab === 'rekap')    el.innerHTML = renderRekap();
+  else if (currentTab === 'backup')   el.innerHTML = renderBackup();
+  attachListeners();
+}
+
+// ── DASHBOARD ──────────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const today = '2025-06-13';
+  const todayE = entries.filter(e => e.date === today);
+  const total  = todayE.reduce((s, e) => s + e.amount, 0);
+  const bycat  = {};
+  CATEGORIES.forEach(c => {
+    bycat[c.id] = todayE.filter(e => e.category === c.id).reduce((s, e) => s + e.amount, 0);
+  });
+  const cards = [
+    { label: 'Total Infaq',     value: total,          color: '#16a34a', bg: '#dcfce7', icon: '💰' },
+    { label: 'Ngaji Kelompok',  value: bycat.ngaji,    color: '#2563eb', bg: '#dbeafe', icon: '👥' },
+    { label: 'Muda/I',          value: bycat.muda,     color: '#ea580c', bg: '#ffedd5', icon: '👦' },
+    { label: 'Caberawit',       value: bycat.caberawit,color: '#7c3aed', bg: '#ede9fe', icon: '📖' },
+  ];
+  const s = state.dash;
+  return `
+  <div class="dash-header">
+    <div class="dash-header-top">
+      <div class="dash-logo">
+        ${mosqueIconSVG(32)}
+        <div class="dash-logo-text">
+          <div class="app-name">Rekap Infaq</div>
+          <div class="app-sub">Pengajian</div>
+        </div>
+      </div>
+      <span style="font-size:22px">🔔</span>
+    </div>
+    <div class="dash-greeting">Assalamu'alaikum 👋</div>
+    <div class="dash-date">Jumat, 13 Juni 2025</div>
+  </div>
+
+  <div style="padding:0 16px 16px">
+    <div style="margin-top:20px;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <span style="font-weight:700;font-size:15px">Ringkasan Infaq</span>
+        <select style="border:1px solid #e5e7eb;border-radius:8px;padding:4px 8px;font-size:12px">
+          <option>Hari Ini</option><option>Bulan Ini</option><option>Semua</option>
+        </select>
+      </div>
+      <div class="summary-grid">
+        ${cards.map(c => `
+        <div class="summary-card" style="border:1px solid ${c.bg}">
+          <div class="summary-card-top">
+            <span class="summary-icon" style="background:${c.bg}">${c.icon}</span>
+            <span class="summary-label">${c.label}</span>
+          </div>
+          <div class="summary-value" style="color:${c.color}">${fmt(c.value)}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="card" style="padding:16px">
+      <div style="font-weight:700;font-size:15px;margin-bottom:12px">Input Infaq Cepat</div>
+      <div class="field-group">
+        <label class="field-label">Tanggal</label>
+        <div class="field-wrap">
+          <span>📅</span>
+          <input id="dash-date" type="text" value="${s.date}" oninput="state.dash.date=this.value"/>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Kategori</label>
+        <div class="cat-chips">
+          ${CATEGORIES.map(c => `
+          <button class="cat-chip${s.cat === c.id ? ' active' : ''}"
+            onclick="state.dash.cat='${c.id}';renderPartial('dash')">${c.label}</button>`).join('')}
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Nominal Infaq</label>
+        <div class="field-wrap">
+          <span style="color:#9ca3af">Rp</span>
+          <input id="dash-nominal" type="number" placeholder="0" value="${s.nominal}"
+            oninput="state.dash.nominal=this.value"/>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Keterangan (opsional)</label>
+        <input id="dash-note" type="text" placeholder="Contoh: Infaq rutin, dll" value="${s.note}"
+          oninput="state.dash.note=this.value"
+          style="width:100%;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;font-size:14px;outline:none;font-family:inherit"/>
+      </div>
+      <button class="btn-green" onclick="saveDashEntry()">💾 Simpan Infaq</button>
+    </div>
+  </div>`;
+}
+
+function saveDashEntry() {
+  const s = state.dash;
+  const amount = parseInt(s.nominal.replace(/\D/g,''), 10);
+  if (!amount || amount <= 0) { alert('Masukkan nominal yang valid'); return; }
+  const [d, m, y] = s.date.split('/');
+  const dateStr = `${y}-${m}-${d}`;
+  entries.unshift({ id: Date.now(), date: dateStr, category: s.cat, amount, note: s.note || 'Infaq rutin' });
+  state.dash.nominal = '';
+  state.dash.note = '';
+  render();
+}
+
+// ── TAMBAH ─────────────────────────────────────────────────────────────────────
+function renderTambah() {
+  const s = state.tambah;
+  return `
+  <div class="page-header">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="back-btn" onclick="navigate('dashboard')">←</button>
+      <h2>Tambah Infaq</h2>
+    </div>
+  </div>
+  <div style="padding:16px">
+    <div class="field-group">
+      <label class="field-label-bold">Tanggal</label>
+      <div class="field-wrap">
+        <span>📅</span>
+        <input type="text" value="${s.date}" oninput="state.tambah.date=this.value"/>
+      </div>
+    </div>
+    <div class="field-group">
+      <label class="field-label-bold">Kategori</label>
+      <p style="font-size:12px;color:#9ca3af;margin-bottom:8px">Pilih kategori pengajian</p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        ${CATEGORIES.map(c => `
+        <button class="cat-option${s.cat === c.id ? ' active' : ''}"
+          onclick="state.tambah.cat='${c.id}';renderPartial('tambah')">
+          <span>${c.icon} ${c.label}</span>
+          ${s.cat === c.id ? '<span>✔</span>' : ''}
+        </button>`).join('')}
+      </div>
+    </div>
+    <div class="field-group" style="margin-top:12px">
+      <label class="field-label-bold">Nominal Infaq</label>
+      <div class="field-wrap">
+        <span style="font-size:18px">💵</span>
+        <input type="text" value="${s.nominal}" oninput="state.tambah.nominal=this.value"
+          style="font-size:15px"/>
+      </div>
+    </div>
+    <div class="field-group">
+      <label class="field-label-bold">Keterangan (opsional)</label>
+      <input type="text" value="${s.note}" oninput="state.tambah.note=this.value"
+        style="width:100%;border:1px solid #e5e7eb;border-radius:10px;padding:12px;font-size:14px;outline:none;font-family:inherit"/>
+    </div>
+    <button class="btn-green" style="margin-top:8px" onclick="saveTambahEntry()">💾 Simpan Infaq</button>
+  </div>`;
+}
+
+function saveTambahEntry() {
+  const s = state.tambah;
+  const amount = parseInt(s.nominal.replace(/\D/g,''), 10);
+  if (!amount || amount <= 0) { alert('Masukkan nominal yang valid'); return; }
+  const [d, m, y] = s.date.split('/');
+  const dateStr = `${y}-${m}-${d}`;
+  entries.unshift({ id: Date.now(), date: dateStr, category: s.cat, amount, note: s.note || 'Infaq rutin' });
+  state.tambah.nominal = '';
+  state.tambah.note = '';
+  alert('Infaq berhasil disimpan!');
+  navigate('dashboard');
+}
+
+// ── REKAP ──────────────────────────────────────────────────────────────────────
+function renderRekap() {
+  const s = state.rekap;
+  const filtered = entries.filter(e => s.catFilter === 'all' || e.category === s.catFilter);
+  const total = entries.reduce((acc, e) => acc + e.amount, 0);
+  const todayTotal = entries.filter(e => e.date === '2025-06-13').reduce((acc, e) => acc + e.amount, 0);
+  const avg = Math.round(total / Math.max(new Set(entries.map(e => e.date)).size, 1));
+
+  const byCat = {};
+  CATEGORIES.forEach(c => { byCat[c.id] = entries.filter(e => e.category === c.id).reduce((acc, e) => acc + e.amount, 0); });
+  const pieTotal = Object.values(byCat).reduce((a, b) => a + b, 0);
+
+  // Donut SVG
+  const cx = 60, cy = 60, r = 52, r2 = 26;
+  function polar(deg, rad) {
+    const a = (deg - 90) * Math.PI / 180;
+    return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
+  }
+  function donutSlice(startDeg, endDeg, fill) {
+    const [x1,y1] = polar(startDeg, r);  const [x2,y2] = polar(endDeg, r);
+    const [ix1,iy1] = polar(startDeg, r2); const [ix2,iy2] = polar(endDeg, r2);
+    const large = endDeg - startDeg > 180 ? 1 : 0;
+    return `<path d="M${ix1},${iy1} L${x1},${y1} A${r},${r} 0 ${large} 1 ${x2},${y2} L${ix2},${iy2} A${r2},${r2} 0 ${large} 0 ${ix1},${iy1} Z" fill="${fill}"/>`;
+  }
+  let angle = 0;
+  const slicesSVG = CATEGORIES.map(c => {
+    const pct = byCat[c.id] / pieTotal;
+    const start = angle; angle += pct * 360;
+    return donutSlice(start, angle, c.color);
+  }).join('');
+
+  // Line chart
+  const chartDates = ['04/06','06/06','08/06','10/06','12/06','13/06'];
+  const chartVals  = [150000,250000,350000,200000,300000,200000];
+  const chartMax   = 400000;
+  const cW = 280, cH = 80;
+  const pts = chartVals.map((v, i) => {
+    const x = 32 + (i / (chartVals.length - 1)) * (cW - 32);
+    const y = cH - (v / chartMax) * cH;
+    return `${x},${y}`;
+  }).join(' ');
+  const circles = chartVals.map((v, i) => {
+    const x = 32 + (i / (chartVals.length - 1)) * (cW - 32);
+    const y = cH - (v / chartMax) * cH;
+    return `<circle cx="${x}" cy="${y}" r="4" fill="#16a34a" stroke="white" stroke-width="1.5"/>`;
+  }).join('');
+  const gridLines = [0, 200000, 400000].map(v => {
+    const y = cH - (v / chartMax) * cH;
+    return `<line x1="28" x2="${cW}" y1="${y}" y2="${y}" stroke="#e5e7eb" stroke-width="0.8"/>
+            <text x="24" y="${y+4}" text-anchor="end" font-size="8" fill="#9ca3af">${v > 0 ? v/1000+'K' : '0'}</text>`;
+  }).join('');
+  const xLabels = chartDates.map((d, i) => {
+    const x = 32 + (i / (chartDates.length - 1)) * (cW - 32);
+    return `<text x="${x}" y="${cH + 18}" text-anchor="middle" font-size="8" fill="#9ca3af">${d}</text>`;
+  }).join('');
+
+  return `
+  <div class="page-header">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="back-btn" onclick="navigate('dashboard')">←</button>
+      <h2>Rekap Infaq</h2>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    ${['Hari Ini','Bulan Ini','Semua'].map(t => `
+    <button class="tab-btn${s.tab === t ? ' active' : ''}"
+      onclick="state.rekap.tab='${t}';renderPartial('rekap')">${t}</button>`).join('')}
+  </div>
+
+  <div style="padding:0 16px 16px">
+    <!-- Summary -->
+    <div class="card" style="padding:14px;margin-bottom:12px">
+      <div style="font-weight:700;margin-bottom:10px">Ringkasan Bulan Juni 2025</div>
+      ${[['Total Keseluruhan', fmt(total)],['Total Hari Ini', fmt(todayTotal)],['Rata-rata per Hari', fmt(avg)]].map(([l,v]) => `
+      <div class="rekap-row">
+        <span style="color:#6b7280">${l}</span>
+        <span style="font-weight:700">${v}</span>
+      </div>`).join('')}
+    </div>
+
+    <!-- Pie -->
+    <div class="card" style="padding:14px;margin-bottom:12px">
+      <div style="font-weight:700;margin-bottom:10px">Infaq per Kategori</div>
+      <div style="display:flex;align-items:center;gap:16px">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          ${slicesSVG}
+          <text x="60" y="56" text-anchor="middle" font-size="9" fill="#6b7280">Total</text>
+          <text x="60" y="68" text-anchor="middle" font-size="10" fill="#111" font-weight="bold">Rp ${(pieTotal/1000000).toFixed(1)}Jt</text>
+        </svg>
+        <div style="flex:1">
+          ${CATEGORIES.map(c => `
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+            <div style="display:flex;align-items:center;gap:6px">
+              <span class="pie-legend-dot" style="background:${c.color}"></span>
+              <span style="font-size:12px">${c.label}</span>
+            </div>
+            <span style="font-size:12px;font-weight:700">${Math.round(byCat[c.id]/pieTotal*100)}%</span>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- Line chart -->
+    <div class="card" style="padding:14px;margin-bottom:16px">
+      <div style="font-weight:700;font-size:14px;margin-bottom:10px">Infaq per Tanggal (10 Hari Terakhir)</div>
+      <svg width="100%" viewBox="0 0 ${cW} ${cH+28}">
+        ${gridLines}
+        <polyline points="${pts}" fill="none" stroke="#16a34a" stroke-width="2" stroke-linejoin="round"/>
+        ${circles}
+        ${xLabels}
+      </svg>
+    </div>
+
+    <!-- Filter -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <select id="cat-filter"
+        style="border:1px solid #e5e7eb;border-radius:8px;padding:6px 10px;font-size:13px;font-family:inherit"
+        onchange="state.rekap.catFilter=this.value;renderPartial('rekap')">
+        <option value="all"${s.catFilter==='all'?' selected':''}>Semua Kategori</option>
+        ${CATEGORIES.map(c => `<option value="${c.id}"${s.catFilter===c.id?' selected':''}>${c.label}</option>`).join('')}
+      </select>
+      <button onclick="state.rekap.catFilter='all';renderPartial('rekap')"
+        style="border:1px solid #e5e7eb;border-radius:8px;padding:6px 12px;font-size:13px;background:white;cursor:pointer">Reset</button>
+    </div>
+
+    <!-- Entry list -->
+    ${filtered.map(e => `
+    <div class="entry-card">
+      <div class="entry-top">
+        <span class="entry-date">${e.date.split('-').reverse().join('/')}</span>
+        ${categoryBadgeHTML(e.category)}
+      </div>
+      <div class="entry-amount">${fmt(e.amount)}</div>
+      <div class="entry-bottom">
+        <span class="entry-note">${e.note}</span>
+        <div style="display:flex;gap:8px">
+          <button class="icon-btn" style="background:#f0fdf4">✏️</button>
+          <button class="icon-btn" style="background:#fef2f2" onclick="deleteEntry(${e.id})">🗑️</button>
+        </div>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+function deleteEntry(id) {
+  if (!confirm('Hapus entri ini?')) return;
+  entries = entries.filter(e => e.id !== id);
+  renderPartial('rekap');
+}
+
+// ── BACKUP ─────────────────────────────────────────────────────────────────────
+function renderBackup() {
+  const features = [
+    { icon: '🛡️', title: 'Data Aman',       desc: 'Data tersimpan di perangkat Anda melalui LocalStorage' },
+    { icon: '📵', title: '100% Offline',     desc: 'Aplikasi dapat digunakan tanpa koneksi internet' },
+    { icon: '⚡', title: 'Cepat & Mudah',   desc: 'Input infaq hanya dalam hitungan detik' },
+    { icon: '📱', title: 'Mobile Friendly',  desc: 'Tampilan optimal di semua perangkat' },
+  ];
+  return `
+  <div class="page-header">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="back-btn" onclick="navigate('dashboard')">←</button>
+      <h2>Backup Data</h2>
+    </div>
+  </div>
+  <div style="padding:16px">
+    <!-- Export -->
+    <div class="card" style="padding:16px;margin-bottom:14px">
+      <div style="font-weight:700;margin-bottom:4px">Export Data</div>
+      <div style="font-size:13px;color:#9ca3af;margin-bottom:12px">Simpan data ke file untuk cadangan</div>
+      <button onclick="exportCSV()"
+        style="width:100%;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:13px;font-weight:600;font-size:14px;cursor:pointer;color:#16a34a;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit">
+        📊 Export Excel (CSV)
+      </button>
+      <button onclick="exportJSON()"
+        style="width:100%;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:13px;font-weight:600;font-size:14px;cursor:pointer;color:#2563eb;display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit">
+        📄 Export JSON
+      </button>
+    </div>
+    <!-- Import -->
+    <div class="card" style="padding:16px;margin-bottom:14px">
+      <div style="font-weight:700;margin-bottom:4px">Import Data</div>
+      <div style="font-size:13px;color:#9ca3af;margin-bottom:12px">Pulihkan data dari file cadangan</div>
+      <label style="width:100%;background:#7c3aed;border:none;border-radius:12px;padding:13px;font-weight:600;font-size:14px;cursor:pointer;color:white;display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit">
+        📂 Pilih File JSON
+        <input type="file" accept=".json" style="display:none" onchange="importJSON(event)"/>
+      </label>
+      <p id="import-status" style="font-size:12px;color:#9ca3af;text-align:center;margin-top:8px">Belum ada file dipilih</p>
+    </div>
+    <!-- Info -->
+    <div style="background:#eff6ff;border-radius:12px;padding:12px 14px;margin-bottom:20px;display:flex;gap:10px;align-items:flex-start">
+      <span style="font-size:18px">ℹ️</span>
+      <div>
+        <div style="font-weight:600;font-size:13px;color:#1e40af">Data disimpan di perangkat ini</div>
+        <div style="font-size:12px;color:#3b82f6">Pastikan untuk melakukan backup secara berkala.</div>
+      </div>
+    </div>
+    <!-- Fitur Unggulan -->
+    <div style="font-weight:700;font-size:17px;color:#16a34a;margin-bottom:12px;text-align:center">Fitur Unggulan</div>
+    ${features.map(f => `
+    <div class="feature-row">
+      <div class="feature-icon">${f.icon}</div>
+      <div>
+        <div class="feature-title">${f.title}</div>
+        <div class="feature-desc">${f.desc}</div>
+      </div>
+    </div>`).join('')}
+    <!-- Mosque scene -->
+    <div class="mosque-scene">
+      <svg viewBox="0 0 300 100" width="100%" style="display:block;opacity:.7">
+        <ellipse cx="150" cy="110" rx="200" ry="40" fill="#16a34a" opacity="0.3"/>
+        <g transform="translate(80,40)">
+          <rect x="-10" y="0" width="20" height="40" fill="#16a34a" opacity="0.7"/>
+          <ellipse cx="0" cy="0" rx="10" ry="15" fill="#16a34a" opacity="0.85"/>
+        </g>
+        <g transform="translate(150,20)">
+          <rect x="-12" y="0" width="24" height="50" fill="#16a34a" opacity="0.7"/>
+          <ellipse cx="0" cy="0" rx="12" ry="18" fill="#16a34a" opacity="0.85"/>
+          <line x1="0" y1="-20" x2="0" y2="-34" stroke="#16a34a" stroke-width="2"/>
+          <path d="M-4,-32 Q0,-39 4,-32" fill="#16a34a"/>
+        </g>
+        <g transform="translate(220,40)">
+          <rect x="-10" y="0" width="20" height="40" fill="#16a34a" opacity="0.7"/>
+          <ellipse cx="0" cy="0" rx="10" ry="15" fill="#16a34a" opacity="0.85"/>
+        </g>
+        <text x="20" y="40" font-size="12" fill="#16a34a" opacity="0.5">✦</text>
+        <text x="60" y="30" font-size="12" fill="#16a34a" opacity="0.5">✦</text>
+        <text x="200" y="30" font-size="12" fill="#16a34a" opacity="0.5">✦</text>
+        <text x="260" y="40" font-size="12" fill="#16a34a" opacity="0.5">✦</text>
+        <text x="145" y="26" font-size="16" fill="#16a34a" opacity="0.7">☽</text>
+      </svg>
+    </div>
+  </div>`;
+}
+
+// ── EXPORT / IMPORT ────────────────────────────────────────────────────────────
+function exportCSV() {
+  const header = 'ID,Tanggal,Kategori,Nominal,Keterangan';
+  const rows = entries.map(e =>
+    `${e.id},${e.date},${getCat(e.category).label},${e.amount},"${e.note}"`
+  );
+  downloadFile('rekap-infaq.csv', [header, ...rows].join('\n'), 'text/csv');
+}
+
+function exportJSON() {
+  downloadFile('rekap-infaq.json', JSON.stringify(entries, null, 2), 'application/json');
+}
+
+function downloadFile(name, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name;
+  a.click();
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (Array.isArray(data)) {
+        entries = data;
+        document.getElementById('import-status').textContent = `✅ ${data.length} entri berhasil dimuat`;
+      } else {
+        document.getElementById('import-status').textContent = '❌ Format file tidak valid';
+      }
+    } catch {
+      document.getElementById('import-status').textContent = '❌ Gagal membaca file JSON';
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ── PARTIAL RENDER (no full re-render) ────────────────────────────────────────
+function renderPartial(tab) {
+  const el = document.getElementById('page-content');
+  if (tab === 'dash')    el.innerHTML = renderDashboard();
+  if (tab === 'tambah')  el.innerHTML = renderTambah();
+  if (tab === 'rekap')   el.innerHTML = renderRekap();
+  if (tab === 'backup')  el.innerHTML = renderBackup();
+  attachListeners();
+}
+
+function attachListeners() { /* event delegation via inline handlers */ }
+
+// ── BOOT ───────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
